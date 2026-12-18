@@ -94,6 +94,7 @@ li.s{color:var(--mute)}
 <section class="screen on" id="home">
   <div><h1>Orgo<br>Charades <span>🧪</span></h1><p style="margin-top:10px">Act it out. No words, no drawing. Your team guesses before time runs out. In Structures, the team reads the drawing and says its IUPAC name; tap the card to check.</p></div>
   <div><label>Topics <span id="cnt" style="color:var(--mute)"></span></label><div class="chips" id="cats" style="margin-top:8px"></div></div>
+  <div><label>Mode</label><div class="seg" id="modes" style="margin-top:8px"></div><p id="mdesc" style="margin-top:6px"></p></div>
   <div><label>Seconds per turn</label><div class="seg" id="secs" style="margin-top:8px"></div></div>
   <div class="row"><div style="flex:1"><label for="n1">Team 1</label><input type="text" id="n1" value="Team 1" maxlength="14"></div><div style="flex:1"><label for="n2">Team 2</label><input type="text" id="n2" value="Team 2" maxlength="14"></div></div>
   <button class="btn" id="start" style="margin-top:auto">Start game</button>
@@ -284,6 +285,8 @@ const cats=CATS;let on=new Set(cats),hid=false,secs=60,T,deck=[],i=0,scores=[0,0
 function pool(){return D.filter(d=>on.has(d[0]))}
 function refresh(){chips.forEach(b=>b.setAttribute('aria-pressed',b.dataset.c==='All'?on.size===cats.length:on.has(b.dataset.c)&&on.size<cats.length));$('#cnt').textContent='('+pool().length+' cards)'}
 ['All',...cats].forEach(c=>{const b=document.createElement('button');b.className='chip';b.dataset.c=c;b.textContent=(ICON[c]||'🎲')+' '+c;b.onclick=()=>{if(c==='All')on=new Set(cats);else if(on.size===cats.length)on=new Set([c]);else{on.has(c)?on.delete(c):on.add(c);if(!on.size)on=new Set(cats)}refresh();sfx('tick')};chips.push(b);$('#cats').append(b)});refresh();
+let mode='casual',locked=0;const MD={casual:['Casual','One card per turn. Act it out and your team guesses before time runs out.'],blitz:['Blitz','Race the clock: as many cards as you can in one turn.']};
+Object.keys(MD).forEach(m=>{const b=document.createElement('button');b.textContent=MD[m][0];b.setAttribute('aria-pressed',m===mode);b.onclick=()=>{mode=m;[...$('#modes').children].forEach(x=>x.setAttribute('aria-pressed',x===b));$('#mdesc').textContent=MD[m][1];sfx('tick')};$('#modes').append(b)});$('#mdesc').textContent=MD[mode][1];
 [45,60,90].forEach(s=>{const b=document.createElement('button');b.textContent=s;b.setAttribute('aria-pressed',s==60);b.onclick=()=>{secs=s;[...$('#secs').children].forEach(x=>x.setAttribute('aria-pressed',x===b))};$('#secs').append(b)});
 function show(id){document.querySelectorAll('.screen').forEach(s=>s.classList.toggle('on',s.id===id))}
 function shuffle(a){for(let k=a.length-1;k>0;k--){const j=Math.floor(Math.random()*(k+1));[a[k],a[j]]=[a[j],a[k]]}return a}
@@ -291,14 +294,14 @@ function board(el){el.innerHTML='<div></div><div></div>';[...el.children].forEac
 function anim(c){const e=$('#card');e.classList.remove('pop','ok','no');void e.offsetWidth;e.classList.add(c)}
 function card(a){if(i>=deck.length){deck=shuffle(pool());i=0}const c=deck[i];hid=c[0]==='Structures';$('#cat').textContent=(ICON[c[0]]||'')+' '+c[0];$('#fig').innerHTML=c[3]?svg(c[3]):'';$('#term').textContent=hid?'?':c[1];$('#hint').textContent=hid?'Team says the IUPAC name. Tap the card to check.':c[2];anim(a||'pop')}
 function burst(ch){if(!ST.fx)return;const r=$('#card').getBoundingClientRect();for(let k=0;k<14;k++){const s=document.createElement('span');s.className='pt';s.textContent=ch[k%ch.length];s.style.left=(r.left+r.width/2)+'px';s.style.top=(r.top+r.height/2)+'px';s.style.setProperty('--dx',(Math.random()-.5)*300+'px');s.style.setProperty('--dy',(Math.random()-.8)*300+'px');s.style.setProperty('--r',(Math.random()-.5)*360+'deg');document.body.append(s);setTimeout(()=>s.remove(),1000)}}
-function ready(){$('#who').textContent=T[turn]+', you’re up';board($('#sb1'));show('ready')}
+function ready(){$('#rule').textContent=mode==='casual'?'You get one card. Act it out and let your team guess before time runs out.':'Blitz: act out as many cards as you can before time runs out. One person acts, the team guesses.';$('#who').textContent=T[turn]+', you’re up';board($('#sb1'));show('ready')}
 $('#start').onclick=()=>{ac();music();sfx('start');T=[$('#n1').value.trim()||'Team 1',$('#n2').value.trim()||'Team 2'];scores=[0,0];turn=0;deck=shuffle(pool());i=0;ready()};
-$('#go').onclick=()=>{if(fin){toHome();return}got=[];skp=[];streak=0;left=secs;paused=false;$('#tm').textContent=T[turn];$('#pts').textContent='0 ✓';card();tick();show('play');sfx('start');clearInterval(timer);timer=setInterval(()=>{if(paused)return;left--;tick();if(left<=10&&left>0)sfx('tick');if(left<=0)finish()},1000)};
+$('#go').onclick=()=>{if(fin){toHome();return}got=[];skp=[];streak=0;locked=0;left=secs;paused=false;$('#skip').textContent=mode==='casual'?'Give up':'Skip';$('#tm').textContent=T[turn]+(mode==='casual'?' · 1 card':'');$('#pts').textContent='0 ✓';card();tick();show('play');sfx('start');clearInterval(timer);timer=setInterval(()=>{if(paused)return;left--;tick();if(left<=10&&left>0)sfx('tick');if(left<=0)finish()},1000)};
 function tick(){$('#clock').textContent=left;$('#clock').classList.toggle('low',left<=10);$('#fill').style.width=(left/secs*100)+'%'}
-$('#got').onclick=()=>{if(!$('#play').classList.contains('on'))return;got.push(deck[i][1]);streak++;i++;$('#pts').textContent=(streak>2?'🔥 ':'')+got.length+' ✓';sfx('got');burst(['🧪','⚗️','✨','🧬']);anim('ok');setTimeout(()=>card(),280)};
+$('#got').onclick=()=>{if(!$('#play').classList.contains('on')||locked)return;got.push(deck[i][1]);streak++;i++;$('#pts').textContent=(streak>2?'🔥 ':'')+got.length+' ✓';sfx('got');burst(['🧪','⚗️','✨','🧬']);anim('ok');if(mode==='casual'){locked=1;clearInterval(timer);setTimeout(finish,700);return}setTimeout(()=>card(),280)};
 $('#card').onclick=()=>{if(hid){$('#term').textContent=deck[i][1];hid=false;sfx('tick')}};
-$('#skip').onclick=()=>{skp.push(deck[i][1]);streak=0;i++;$('#pts').textContent=(got.length)+' ✓';sfx('skip');anim('no');setTimeout(()=>card(),250)};
-function finish(){clearInterval(timer);sfx('end');scores[turn]+=got.length;$('#rt').textContent=T[turn]+' scored '+got.length;
+$('#skip').onclick=()=>{if(locked)return;if(mode==='casual'){locked=1;clearInterval(timer);skp.push(deck[i][1]);i++;sfx('skip');anim('no');setTimeout(finish,700);return}skp.push(deck[i][1]);streak=0;i++;$('#pts').textContent=(got.length)+' ✓';sfx('skip');anim('no');setTimeout(()=>card(),250)};
+function finish(){clearInterval(timer);if(mode==='casual'&&!got.length&&!skp.length&&deck[i])skp.push(deck[i][1]);if(!locked)sfx('end');scores[turn]+=got.length;$('#rt').textContent=T[turn]+' scored '+got.length;
 $('#list').innerHTML='';got.forEach((t,k)=>add(t,'✓',0,k));skp.forEach((t,k)=>add(t,'skipped','s',k+got.length));if(!got.length&&!skp.length)add('No cards played','');
 board($('#sb2'));$('#next').textContent='Next: '+T[1-turn];show('done')}
 function add(t,m,c,k){const l=document.createElement('li');if(c)l.className=c;l.style.animationDelay=Math.min(k||0,12)*40+'ms';const a=document.createElement('span'),b=document.createElement('span');a.textContent=t;b.textContent=m;l.append(a,b);$('#list').append(l)}
