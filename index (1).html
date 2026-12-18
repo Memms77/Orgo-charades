@@ -1,0 +1,338 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Orgo Charades</title>
+<meta name="claude:search" content="A pass-and-play charades party game for organic chemistry with drawn structures and IUPAC naming, aimed at hydrocarbons, alcohols, carboxylic acids and esters. Two teams, timer, sound effects and music, animated molecule background.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;800&family=Figtree:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#eaf5f3;--ink:#0d2230;--mute:#4c6672;--card:#fff;--line:#bcd6d2;--pink:#e0307f;--yes:#12805c;--warn:#c47a00;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0d2230;--ink:#eaf5f3;--mute:#8fb0ba;--card:#143246;--line:#24506a;--pink:#ff5aa5;--yes:#3ddc9b;--warn:#ffc23d;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0d2230;--ink:#eaf5f3;--mute:#8fb0ba;--card:#143246;--line:#24506a;--pink:#ff5aa5;--yes:#3ddc9b;--warn:#ffc23d;color-scheme:dark}
+html,body{height:100%;margin:0}
+#bg{position:fixed;inset:0;width:100%;height:100%;z-index:0;pointer-events:none;opacity:.2}
+body{background:var(--bg);color:var(--ink);font:400 17px/1.4 Figtree,system-ui,sans-serif;display:flex;justify-content:center;overflow-x:hidden}
+h1,h2,.term{font-family:"Bricolage Grotesque",system-ui,sans-serif;margin:0}
+#app{position:relative;z-index:1;width:100%;max-width:480px;padding:56px 20px 20px;display:flex;flex-direction:column;box-sizing:border-box;min-height:100%}
+.screen{display:none;flex:1;flex-direction:column;gap:16px}
+.screen.on{display:flex;animation:in .35s ease-out}
+@keyframes in{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+h1{font-size:46px;line-height:.95;font-weight:800}
+h1 span{display:inline-block;animation:bob 2.6s ease-in-out infinite}
+@keyframes bob{50%{transform:translateY(-6px) rotate(8deg)}}
+h2{font-size:24px}
+p{margin:0;color:var(--mute)}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip,.seg button{border:2px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:9px 14px;font:600 16px Figtree,sans-serif;cursor:pointer;transition:transform .12s,background .15s}
+.chip:active,.btn:active{transform:scale(.95)}
+.chip[aria-pressed="true"],.seg button[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.seg{display:flex;gap:8px}
+.btn{border:0;border-radius:18px;padding:18px;font:800 21px "Bricolage Grotesque",sans-serif;cursor:pointer;color:#fff;background:var(--pink);box-shadow:0 5px 0 rgba(0,0,0,.25);transition:transform .1s}
+.btn.yes{background:var(--yes);color:#04281c}.btn.skip{background:var(--warn);color:#2b1a00}
+.btn:focus-visible,.chip:focus-visible,.seg button:focus-visible,#gear:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+label,.lab{font-weight:600}
+input[type=text]{font:600 17px Figtree,sans-serif;width:100%;box-sizing:border-box;padding:10px 12px;border-radius:12px;border:2px solid var(--line);background:var(--card);color:var(--ink)}
+input[type=range]{width:100%;accent-color:var(--pink)}
+.row{display:flex;gap:10px}
+.hud{display:flex;justify-content:space-between;align-items:center;font-weight:600}
+.time{font:800 44px "Bricolage Grotesque",sans-serif;min-width:70px;text-align:center}
+.time.low{color:var(--pink);animation:pulse .5s infinite alternate}
+@keyframes pulse{to{transform:scale(1.2)}}
+.bar{height:10px;border-radius:8px;background:var(--line);overflow:hidden}
+.bar i{display:block;height:100%;background:linear-gradient(90deg,var(--yes),var(--warn),var(--pink));background-size:300% 100%;width:100%;transition:width 1s linear}
+.card{flex:1;background:var(--card);border:3px solid var(--line);border-radius:26px;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;padding:20px;gap:12px;min-height:240px;cursor:pointer;box-shadow:0 8px 0 rgba(0,0,0,.12)}
+.card.pop{animation:pop .4s cubic-bezier(.2,1.5,.4,1)}
+.card.ok{animation:ok .45s}.card.no{animation:no .35s}
+@keyframes pop{from{transform:scale(.8) rotate(-3deg);opacity:0}to{transform:none;opacity:1}}
+@keyframes ok{40%{border-color:var(--yes);background:color-mix(in srgb,var(--yes) 30%,var(--card))}}
+@keyframes no{25%{transform:translateX(-10px)}75%{transform:translateX(10px)}}
+.term{font-size:clamp(32px,9.5vw,50px);font-weight:800;line-height:1.05}
+.cat{color:var(--pink);font-weight:600}
+.hint{max-width:30ch}
+#fig{width:100%;display:flex;justify-content:center}
+#fig svg{height:auto;overflow:visible}
+.b{stroke:var(--ink);stroke-width:2.8;stroke-linecap:round;fill:none}
+.t{fill:var(--pink);font:800 20px "Bricolage Grotesque",sans-serif;dominant-baseline:central;paint-order:stroke;stroke:var(--card);stroke-width:5px;stroke-linejoin:round}
+.score{display:flex;gap:10px}
+.score div{flex:1;background:var(--card);border:3px solid var(--line);border-radius:18px;padding:12px;text-align:center}
+.score b{display:block;font:800 36px "Bricolage Grotesque",sans-serif}
+.score .cur{border-color:var(--pink)}
+.streak{color:var(--warn);font-weight:800;min-width:90px;text-align:right}
+ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
+li{display:flex;justify-content:space-between;gap:10px;padding:8px 12px;border-radius:10px;background:var(--card);border:1px solid var(--line);animation:in .3s both}
+li.s{color:var(--mute)}
+#gear{position:fixed;top:calc(env(safe-area-inset-top,0px) + 10px);right:12px;z-index:6;width:44px;height:44px;border-radius:50%;border:2px solid var(--line);background:var(--card);font-size:22px;cursor:pointer}
+#set{position:fixed;inset:0;z-index:9;background:rgba(0,0,0,.55);display:none;align-items:center;justify-content:center;padding:20px}
+#set.on{display:flex}
+#set>div{background:var(--card);border-radius:24px;padding:22px;width:100%;max-width:380px;display:flex;flex-direction:column;gap:14px;border:3px solid var(--line)}
+.sw{display:flex;justify-content:space-between;align-items:center}
+.sw button{width:58px;height:32px;border-radius:20px;border:0;background:var(--line);position:relative;cursor:pointer}
+.sw button::after{content:"";position:absolute;top:4px;left:4px;width:24px;height:24px;border-radius:50%;background:#fff;transition:left .15s}
+.sw button[aria-pressed="true"]{background:var(--yes)}.sw button[aria-pressed="true"]::after{left:30px}
+.pt{position:fixed;z-index:8;pointer-events:none;font-size:24px;animation:fly .9s ease-out forwards}
+@keyframes fly{to{transform:translate(var(--dx),var(--dy)) rotate(var(--r));opacity:0}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<canvas id="bg"></canvas>
+<button id="gear" aria-label="Settings">⚙️</button>
+<div id="set" role="dialog" aria-label="Settings"><div>
+  <h2>Settings</h2>
+  <div class="sw"><span class="lab">Sound effects</span><button id="sfxT" aria-pressed="true" aria-label="Sound effects"></button></div>
+  <input type="range" id="sfxV" min="0" max="100" aria-label="Effects volume">
+  <div class="sw"><span class="lab">Music</span><button id="musT" aria-pressed="true" aria-label="Music"></button></div>
+  <input type="range" id="musV" min="0" max="100" aria-label="Music volume">
+  <div class="sw"><span class="lab">Moving background</span><button id="bgT" aria-pressed="true" aria-label="Moving background"></button></div>
+  <div class="sw"><span class="lab">Emoji effects</span><button id="fxT" aria-pressed="true" aria-label="Emoji effects"></button></div>
+  <button class="btn" id="setX" style="padding:14px">Done</button>
+</div></div>
+<div id="app">
+
+<section class="screen on" id="home">
+  <div><h1>Orgo<br>Charades <span>🧪</span></h1><p style="margin-top:10px">Act it out. No words, no drawing. Your team guesses before time runs out. In Structures, the team reads the drawing and says its IUPAC name; tap the card to check.</p></div>
+  <div><label>Topics <span id="cnt" style="color:var(--mute)"></span></label><div class="chips" id="cats" style="margin-top:8px"></div></div>
+  <div><label>Mode</label><div class="seg" id="modes" style="margin-top:8px"></div><p id="mdesc" style="margin-top:6px"></p></div>
+  <div><label>Seconds per turn</label><div class="seg" id="secs" style="margin-top:8px"></div></div>
+  <div class="row"><div style="flex:1"><label for="n1">Team 1</label><input type="text" id="n1" value="Team 1" maxlength="14"></div><div style="flex:1"><label for="n2">Team 2</label><input type="text" id="n2" value="Team 2" maxlength="14"></div></div>
+  <button class="btn" id="start" style="margin-top:auto">Start game</button>
+</section>
+
+<section class="screen" id="ready">
+  <div class="score" id="sb1"></div>
+  <div class="card" style="cursor:default"><h2 id="who"></h2><p id="rule">One person acts. Everyone else on the team guesses. Hold the phone so only the actor can see it.</p></div>
+  <button class="btn" id="go">I’m the actor, go</button>
+  <button class="chip" id="end1">End game</button>
+</section>
+
+<section class="screen" id="play">
+  <div class="hud"><span id="tm"></span><span class="time" id="clock"></span><span class="streak" id="pts"></span></div>
+  <div class="bar"><i id="fill"></i></div>
+  <div class="card" id="card"><span class="cat" id="cat"></span><div id="fig"></div><div class="term" id="term"></div><p class="hint" id="hint"></p></div>
+  <div class="row"><button class="btn skip" style="flex:1" id="skip">Skip</button><button class="btn yes" style="flex:2" id="got">Got it</button></div>
+  <button class="chip" id="forf">Forfeit game</button>
+</section>
+
+<section class="screen" id="done">
+  <h2 id="rt"></h2>
+  <ul id="list"></ul>
+  <div class="score" id="sb2"></div>
+  <button class="btn" id="next" style="margin-top:auto">Next team</button>
+  <button class="chip" id="end2">End game</button>
+</section>
+
+</div>
+<script>
+const D=[
+["Hydrocarbons","Alkane","Only single bonds, full up, nothing more to add","propane"],
+["Hydrocarbons","Alkene","Two fingers locked: one double bond","propene"],
+["Hydrocarbons","Alkyne","Three fingers locked: a triple bond","propyne"],
+["Hydrocarbons","Benzene","Trace a hexagon with a circle inside","benzene"],
+["Hydrocarbons","Homologous series","A family line, each member one CH2 taller"],
+["Hydrocarbons","Isomers","Same formula, atoms arranged differently","isobutane"],
+["Hydrocarbons","Saturated","Mime being full and unable to take more"],
+["Hydrocarbons","Unsaturated","Mime having room to grab more"],
+["Hydrocarbons","Combustion","A flame, then breathe out CO2 and water"],
+["Hydrocarbons","Addition reaction","A double bond opens to grab a guest","ethene"],
+["Hydrocarbons","Substitution reaction","Swap one hydrogen for another atom","ethane"],
+["Alcohols","Ethanol","Raise a glass and wobble","ethanol"],
+["Alcohols","Methanol","Warning sign: toxic, do not drink","methanol"],
+["Alcohols","Glycerol","Three OH hands waving, thick and sticky","glycerol"],
+["Alcohols","Hydroxyl group","Point to an O and an H stuck together"],
+["Alcohols","Fermentation","Yeast eats sugar and bubbles"],
+["Acids & reactions","Carboxyl group","One C with a double O and an OH","ethanoic"],
+["Acids & reactions","Ethanoic acid","Sour face, splash on a salad","ethanoic"],
+["Acids & reactions","Methanoic acid","Ant sting","methanoic"],
+["Acids & reactions","Vinegar","Pour it on your chips"],
+["Acids & reactions","Weak acid","Only partly ionizes, a weakling"],
+["Acids & reactions","Acid + magnesium","Fizzing hydrogen bubbles and a pop"],
+["Acids & reactions","Acid + sodium carbonate","Fizz, CO2 clouds the limewater"],
+["Acids & reactions","Acid + sodium hydroxide","Neutralize: make salt and water"],
+["Acids & reactions","Esterification","Acid hugs alcohol, water drips out, fruity smell"],
+["Acids & reactions","Ester hydrolysis","Split the ester back apart with water"],
+["Acids & reactions","Saponification","Make soap"],
+["Acids & reactions","Sulfuric acid catalyst","A helper that soaks up water and never changes"],
+["Acids & reactions","Reversible reaction","Arrows pointing both ways"],
+["Acids & reactions","Litmus paper","Blue turns red"],
+["Esters","Ester group","A C=O with an O linking to another carbon","ethylethanoate"],
+["Esters","Ethyl ethanoate","Nail polish remover smell","ethylethanoate"],
+["Esters","Methyl ethanoate","A small sweet-smelling ester","methylethanoate"],
+["Esters","Artificial flavor","Taste fake banana"],
+["Esters","Perfume","Spray your wrists, sniff"],
+["Hydrocarbons","Methane","A cow burp and a lit match"],
+["Hydrocarbons","Ethane","Two carbons holding hands","ethane"],
+["Hydrocarbons","Propane","Turn on a gas cooker","propane"],
+["Hydrocarbons","Butane","Click a camping lighter","butane"],
+["Hydrocarbons","Ethene","Ripen a banana by waving gas at it","ethene"],
+["Hydrocarbons","Ethyne","A welding torch with a bright flame","ethyne"],
+["Hydrocarbons","Natural gas","Light a stove burner"],
+["Hydrocarbons","Petroleum","An oil rig pumping up and down"],
+["Hydrocarbons","Fractional distillation","Crude oil splits into layers by boiling point"],
+["Hydrocarbons","Cracking","Snap a long chain into shorter ones"],
+["Hydrocarbons","Hydrogenation","Squeeze hydrogen onto a double bond"],
+["Hydrocarbons","Bromine water test","Orange turns colorless"],
+["Hydrocarbons","Polymerization","Link many small units into one long chain"],
+["Hydrocarbons","Halogenation","A chlorine atom replaces a hydrogen"],
+["Hydrocarbons","Alkyl group","An alkane that lost one hydrogen"],
+["Hydrocarbons","Methyl group","A tiny three-fingered CH3 hand"],
+["Hydrocarbons","Functional group","The part that decides how the molecule behaves"],
+["Hydrocarbons","CnH2n+2","Write the alkane formula in the air"],
+["Hydrocarbons","Complete combustion","Clean blue flame, CO2 and water"],
+["Hydrocarbons","Incomplete combustion","Smoky yellow flame, black soot"],
+["Alcohols","Propan-1-ol","Three carbons with an OH on the end","propan1ol"],
+["Alcohols","Propan-2-ol","Wipe your hands with sanitizer","propan2ol"],
+["Alcohols","Butan-1-ol","Four carbons, OH at the end","butan1ol"],
+["Alcohols","Butan-2-ol","OH sitting on the second carbon","butan2ol"],
+["Alcohols","Ethylene glycol","Pour antifreeze in a radiator"],
+["Alcohols","Primary alcohol","OH on the carbon at the end of the chain"],
+["Alcohols","Secondary alcohol","OH on a carbon in the middle"],
+["Alcohols","Monohydric alcohol","Only one OH hand up"],
+["Alcohols","Trihydric alcohol","Three OH hands up","glycerol"],
+["Alcohols","Hand sanitizer","Squirt and rub your hands"],
+["Alcohols","Methylated spirit","Purple bottle with a skull warning"],
+["Alcohols","Dehydration of ethanol","Ethanol loses water and becomes ethene"],
+["Alcohols","Ethanol + sodium","Sodium skates around fizzing"],
+["Alcohols","Oxidation of ethanol","Ethanol loses hydrogen and becomes an acid"],
+["Alcohols","Gasohol","Fill a car with fuel made from plants"],
+["Alcohols","Sugarcane","Chew a tall stalk, juice everywhere"],
+["Alcohols","Hydrogen bonds in alcohols","Molecules holding hands, so a high boiling point"],
+["Alcohols","Alcohol solubility","Small alcohols mix with water, big ones do not"],
+["Alcohols","Breathalyzer","Blow into a bag, orange turns green"],
+["Alcohols","Dihydric alcohol","Two OH hands up"],
+["Acids & reactions","Propanoic acid","Three carbons ending in COOH","propanoic"],
+["Acids & reactions","Butanoic acid","Smell rancid butter","butanoic"],
+["Acids & reactions","Carboxylic acids","A whole family with the COOH group"],
+["Acids & reactions","Acid + calcium carbonate","Marble fizzes and CO2 escapes"],
+["Acids & reactions","Acid + zinc","Metal disappears and bubbles form"],
+["Acids & reactions","Acid + sodium bicarbonate","A baking soda volcano"],
+["Acids & reactions","Acid ionization","Split into H+ and an anion"],
+["Acids & reactions","Sodium ethanoate","The salt made from ethanoic acid and a base"],
+["Acids & reactions","Hydrogen gas","Burn a splint and make a squeaky pop"],
+["Acids & reactions","Carbon dioxide","Breathe out and the limewater turns milky"],
+["Acids & reactions","Limewater test","Clear turns cloudy"],
+["Acids & reactions","Methyl orange","Turns red in acid"],
+["Acids & reactions","Neutralization","Acid and base cancel each other out"],
+["Acids & reactions","Reflux","Boil, vapor rises, cools, drips back down"],
+["Acids & reactions","Acid strength","Strong acid flexes, weak acid struggles"],
+["Acids & reactions","pH scale","Hold a ruler from 0 to 14"],
+["Acids & reactions","Acid + metal oxide","Acid dissolves rust"],
+["Acids & reactions","Acidic hydrogen","The H on the OH, ready to leave"],
+["Acids & reactions","Acid dimer","Two acid molecules holding hands"],
+["Acids & reactions","Sour taste","Bite a lemon"],
+["Esters","Ethyl methanoate","A small ester with a rum smell","ethylmethanoate"],
+["Esters","Methyl propanoate","Ester with a three-carbon acid part","methylpropanoate"],
+["Esters","Ethyl propanoate","Ester with a fruity smell","ethylpropanoate"],
+["Esters","Alkyl alkanoate","The general name: alcohol part first, acid part second"],
+["Esters","Fruity smell","Sniff something sweet"],
+["Esters","Banana smell","Peel a banana and sniff"],
+["Esters","Pineapple smell","Mime a spiky crown and sniff"],
+["Esters","Apple smell","Crunch an apple"],
+["Esters","Alkaline hydrolysis","Split the ester with NaOH"],
+["Esters","Acid hydrolysis","Split the ester with water and acid, reversible"],
+["Esters","Soap","Wash your hands and make bubbles"],
+["Esters","Fats and oils","Greasy fingers"],
+["Esters","Vegetable oil","Pour oil into a frying pan"],
+["Esters","Biodiesel","A truck running on cooking oil"],
+["Esters","Solvent","Dissolve glue"],
+["Esters","Ester linkage","The COO bridge in the middle"],
+["Esters","Triglyceride","Three chains hanging off one glycerol","glycerol"],
+["Esters","Alcohol part of an ester","The name before the space"],
+["Esters","Acid part of an ester","The name after the space, ends in -oate"],
+["Esters","Water by-product","Water drips out when an ester forms"]
+];
+const STR={
+ethane:["Ethane",["",""],{},[]],propane:["Propane",["","",""],{},[]],butane:["Butane",["","","",""],{},[]],pentane:["Pentane",["","","","",""],{},[]],
+isobutane:["2-Methylpropane",["","",""],{1:"M"},[]],isopentane:["2-Methylbutane",["","","",""],{1:"M"},[]],
+ethene:["Ethene",["",""],{},[2]],propene:["Propene",["","",""],{},[2,1]],but1ene:["But-1-ene",["","","",""],{},[2,1,1]],but2ene:["But-2-ene",["","","",""],{},[1,2,1]],
+ethyne:["Ethyne",["",""],{},[3]],propyne:["Propyne",["","",""],{},[1,3]],
+methanol:["Methanol",["","OH"],{},[]],ethanol:["Ethanol",["","","OH"],{},[]],propan1ol:["Propan-1-ol",["","","","OH"],{},[]],propan2ol:["Propan-2-ol",["","",""],{1:"OH"},[]],butan1ol:["Butan-1-ol",["","","","","OH"],{},[]],butan2ol:["Butan-2-ol",["","","",""],{1:"OH"},[]],
+glycerol:["Propane-1,2,3-triol",["","",""],{0:"OH",1:"OH",2:"OH"},[]],
+methanoic:["Methanoic acid",["","OH"],{0:"=O"},[]],ethanoic:["Ethanoic acid",["","","OH"],{1:"=O"},[]],propanoic:["Propanoic acid",["","","","OH"],{2:"=O"},[]],butanoic:["Butanoic acid",["","","","","OH"],{3:"=O"},[]],isobutanoic:["2-Methylpropanoic acid",["","","","OH"],{1:"M",2:"=O"},[]],
+methylethanoate:["Methyl ethanoate",["","","O",""],{1:"=O"},[]],ethylethanoate:["Ethyl ethanoate",["","","O","",""],{1:"=O"},[]],methylpropanoate:["Methyl propanoate",["","","","O",""],{2:"=O"},[]],ethylmethanoate:["Ethyl methanoate",["","O","",""],{0:"=O"},[]],ethylpropanoate:["Ethyl propanoate",["","","","O","",""],{2:"=O"},[]],
+benzene:["Benzene"]};
+Object.keys(STR).forEach(k=>D.push(["Structures",STR[k][0],"Name this structure (IUPAC)",k]));
+const CATS=[...new Set(D.map(d=>d[0]))],ICON={Hydrocarbons:"🔥",Alcohols:"🍷","Acids & reactions":"⚗️",Esters:"🍌",Structures:"🧬"};
+const $=s=>document.querySelector(s);
+function svg(id){
+ if(id==='benzene')return'<svg viewBox="0 0 120 120" style="width:170px;max-width:100%"><polygon class="b" points="60,12 101.6,36 101.6,84 60,108 18.4,84 18.4,36" stroke-linejoin="round"/><circle class="b" cx="60" cy="60" r="24"/></svg>';
+ const [,L,S,O]=STR[id],P=L.map((_,k)=>[k*31,k%2?0:18]),pts=[],labs=[];let h='';
+ const tr=l=>l?10:0;
+ const bond=(x1,y1,x2,y2,n,l1,l2)=>{const dx=x2-x1,dy=y2-y1,m=Math.hypot(dx,dy),ux=dx/m,uy=dy/m,px=-uy,py=ux,a=tr(l1),b=tr(l2),off=n==1?[0]:n==2?[-3.2,3.2]:[-5,0,5];
+  off.forEach(o=>h+=`<line class="b" x1="${x1+ux*a+px*o}" y1="${y1+uy*a+py*o}" x2="${x2-ux*b+px*o}" y2="${y2-uy*b+py*o}"/>`)};
+ P.forEach(p=>pts.push(p));
+ for(let k=0;k<L.length-1;k++)bond(...P[k],...P[k+1],O[k]||1,L[k],L[k+1]);
+ L.forEach((l,k)=>{if(l)labs.push([P[k][0],P[k][1],l])});
+ for(const k in S){const [x,y]=P[k],d=k%2?-1:1,e=y+d*32,v=S[k],dbl=v[0]==='=',lab=dbl?v.slice(1):(v==='M'?'':v);bond(x,y,x,e,dbl?2:1,'',lab);pts.push([x,e]);if(lab)labs.push([x,e,lab])}
+ let T='';labs.forEach(([x,y,l])=>{const ox=l==='OH'?x-7:x-7;T+=`<text class="t" x="${ox}" y="${y}">${l}</text>`;pts.push([x+(l==='OH'?20:8),y])});
+ const xs=pts.map(p=>p[0]),ys=pts.map(p=>p[1]),x0=Math.min(...xs)-22,y0=Math.min(...ys)-22,w=Math.max(...xs)-Math.min(...xs)+44,hh=Math.max(...ys)-Math.min(...ys)+44;
+ return`<svg viewBox="${x0} ${y0} ${w} ${hh}" style="width:${Math.min(w*2.3,320)}px;max-width:100%;max-height:30vh">${h}${T}</svg>`}
+/* settings */
+let ST={sfx:1,mus:1,bg:1,fx:1,sv:70,mv:50};try{Object.assign(ST,JSON.parse(localStorage.getItem('orgo')||'{}'))}catch(e){}
+const save=()=>{try{localStorage.setItem('orgo',JSON.stringify(ST))}catch(e){}};
+let AC,mg,sg,mt,nt=0,ms=0;
+function ac(){if(!AC){try{AC=new(window.AudioContext||window.webkitAudioContext)();mg=AC.createGain();sg=AC.createGain();mg.connect(AC.destination);sg.connect(AC.destination)}catch(e){return false}}if(AC.state==='suspended')AC.resume();vol();return true}
+function vol(){if(!AC)return;mg.gain.value=ST.mus?ST.mv/100*.22:0;sg.gain.value=ST.sfx?ST.sv/100:0}
+function tone(f,d,ty,v,t,dest){const o=AC.createOscillator(),g=AC.createGain();o.type=ty;o.frequency.value=f;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+.01);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g);g.connect(dest);o.start(t);o.stop(t+d+.05)}
+function sfx(n){if(!ST.sfx||!ac())return;const t=AC.currentTime,S={got:[[523,.0],[659,.09],[784,.18],[1047,.27]],skip:[[330,0],[247,.1]],tick:[[1100,0]],end:[[523,0],[440,.15],[349,.3],[262,.45]],start:[[392,0],[523,.12],[659,.24]]}[n];
+ S.forEach(([f,o])=>tone(f,n==='tick'?.06:.22,n==='skip'||n==='end'?'sawtooth':'triangle',n==='tick'?.25:.35,t+o,sg))}
+const SC=[220,261.6,293.7,329.6,392,440,523.3,587.3];
+function music(){if(mt||!ST.mus||!ac())return;nt=AC.currentTime+.1;mt=setInterval(()=>{while(nt<AC.currentTime+.6){const k=ms++;if(k%2===0)tone(SC[(Math.random()*SC.length)|0],.4,'sine',.5,nt,mg);if(k%8===0)tone(SC[[0,2,3,4][(k/8|0)%4]]/2,1.6,'triangle',.7,nt,mg);nt+=.26}},200)}
+function nomusic(){clearInterval(mt);mt=0}
+/* game */
+const cats=CATS;let on=new Set(cats),hid=false,secs=60,T,deck=[],i=0,scores=[0,0],turn=0,left=0,got=[],skp=[],timer,streak=0,paused=false,chips=[];
+function pool(){return D.filter(d=>on.has(d[0]))}
+function refresh(){chips.forEach(b=>b.setAttribute('aria-pressed',b.dataset.c==='All'?on.size===cats.length:on.has(b.dataset.c)&&on.size<cats.length));$('#cnt').textContent='('+pool().length+' cards)'}
+['All',...cats].forEach(c=>{const b=document.createElement('button');b.className='chip';b.dataset.c=c;b.textContent=(ICON[c]||'🎲')+' '+c;b.onclick=()=>{if(c==='All')on=new Set(cats);else if(on.size===cats.length)on=new Set([c]);else{on.has(c)?on.delete(c):on.add(c);if(!on.size)on=new Set(cats)}refresh();sfx('tick')};chips.push(b);$('#cats').append(b)});refresh();
+let mode='casual',locked=0;const MD={casual:['Casual','One card per turn. Act it out and your team guesses before time runs out.'],blitz:['Blitz','Race the clock: as many cards as you can in one turn.']};
+Object.keys(MD).forEach(m=>{const b=document.createElement('button');b.textContent=MD[m][0];b.setAttribute('aria-pressed',m===mode);b.onclick=()=>{mode=m;[...$('#modes').children].forEach(x=>x.setAttribute('aria-pressed',x===b));$('#mdesc').textContent=MD[m][1];sfx('tick')};$('#modes').append(b)});$('#mdesc').textContent=MD[mode][1];
+[45,60,90].forEach(s=>{const b=document.createElement('button');b.textContent=s;b.setAttribute('aria-pressed',s==60);b.onclick=()=>{secs=s;[...$('#secs').children].forEach(x=>x.setAttribute('aria-pressed',x===b))};$('#secs').append(b)});
+function show(id){document.querySelectorAll('.screen').forEach(s=>s.classList.toggle('on',s.id===id))}
+function shuffle(a){for(let k=a.length-1;k>0;k--){const j=Math.floor(Math.random()*(k+1));[a[k],a[j]]=[a[j],a[k]]}return a}
+function board(el){el.innerHTML='<div></div><div></div>';[...el.children].forEach((d,k)=>{d.className=k===turn?'cur':'';d.innerHTML='<p></p><b>'+scores[k]+'</b>';d.querySelector('p').textContent=T[k]})}
+function anim(c){const e=$('#card');e.classList.remove('pop','ok','no');void e.offsetWidth;e.classList.add(c)}
+function card(a){if(i>=deck.length){deck=shuffle(pool());i=0}const c=deck[i];hid=c[0]==='Structures';$('#cat').textContent=(ICON[c[0]]||'')+' '+c[0];$('#fig').innerHTML=c[3]?svg(c[3]):'';$('#term').textContent=hid?'?':c[1];$('#hint').textContent=hid?'Team says the IUPAC name. Tap the card to check.':c[2];anim(a||'pop')}
+function burst(ch){if(!ST.fx)return;const r=$('#card').getBoundingClientRect();for(let k=0;k<14;k++){const s=document.createElement('span');s.className='pt';s.textContent=ch[k%ch.length];s.style.left=(r.left+r.width/2)+'px';s.style.top=(r.top+r.height/2)+'px';s.style.setProperty('--dx',(Math.random()-.5)*300+'px');s.style.setProperty('--dy',(Math.random()-.8)*300+'px');s.style.setProperty('--r',(Math.random()-.5)*360+'deg');document.body.append(s);setTimeout(()=>s.remove(),1000)}}
+function ready(){$('#rule').textContent=mode==='casual'?'You get one card. Act it out and let your team guess before time runs out.':'Blitz: act out as many cards as you can before time runs out. One person acts, the team guesses.';$('#who').textContent=T[turn]+', you’re up';board($('#sb1'));show('ready')}
+$('#start').onclick=()=>{ac();music();sfx('start');T=[$('#n1').value.trim()||'Team 1',$('#n2').value.trim()||'Team 2'];scores=[0,0];turn=0;deck=shuffle(pool());i=0;ready()};
+$('#go').onclick=()=>{if(fin){toHome();return}got=[];skp=[];streak=0;locked=0;left=secs;paused=false;$('#skip').textContent=mode==='casual'?'Give up':'Skip';$('#tm').textContent=T[turn]+(mode==='casual'?' · 1 card':'');$('#pts').textContent='0 ✓';card();tick();show('play');sfx('start');clearInterval(timer);timer=setInterval(()=>{if(paused)return;left--;tick();if(left<=10&&left>0)sfx('tick');if(left<=0)finish()},1000)};
+function tick(){$('#clock').textContent=left;$('#clock').classList.toggle('low',left<=10);$('#fill').style.width=(left/secs*100)+'%'}
+$('#got').onclick=()=>{if(!$('#play').classList.contains('on')||locked)return;got.push(deck[i][1]);streak++;i++;$('#pts').textContent=(streak>2?'🔥 ':'')+got.length+' ✓';sfx('got');burst(['🧪','⚗️','✨','🧬']);anim('ok');if(mode==='casual'){locked=1;clearInterval(timer);setTimeout(finish,700);return}setTimeout(()=>card(),280)};
+$('#card').onclick=()=>{if(hid){$('#term').textContent=deck[i][1];hid=false;sfx('tick')}};
+$('#skip').onclick=()=>{if(locked)return;if(mode==='casual'){locked=1;clearInterval(timer);skp.push(deck[i][1]);i++;sfx('skip');anim('no');setTimeout(finish,700);return}skp.push(deck[i][1]);streak=0;i++;$('#pts').textContent=(got.length)+' ✓';sfx('skip');anim('no');setTimeout(()=>card(),250)};
+function finish(){clearInterval(timer);if(mode==='casual'&&!got.length&&!skp.length&&deck[i])skp.push(deck[i][1]);if(!locked)sfx('end');scores[turn]+=got.length;$('#rt').textContent=T[turn]+' scored '+got.length;
+$('#list').innerHTML='';got.forEach((t,k)=>add(t,'✓',0,k));skp.forEach((t,k)=>add(t,'skipped','s',k+got.length));if(!got.length&&!skp.length)add('No cards played','');
+board($('#sb2'));$('#next').textContent='Next: '+T[1-turn];show('done')}
+function add(t,m,c,k){const l=document.createElement('li');if(c)l.className=c;l.style.animationDelay=Math.min(k||0,12)*40+'ms';const a=document.createElement('span'),b=document.createElement('span');a.textContent=t;b.textContent=m;l.append(a,b);$('#list').append(l)}
+$('#next').onclick=()=>{turn=1-turn;ready()};
+function over(f){clearInterval(timer);paused=false;fin=1;$('#end1').style.display='none';const w=f!==undefined?T[1-f]+' wins. '+T[f]+' forfeited.':scores[0]===scores[1]?'It’s a tie':(scores[0]>scores[1]?T[0]:T[1])+' wins';$('#who').textContent=w+' '+scores[0]+' to '+scores[1];$('#rule').textContent='Great game.';$('#sb1').innerHTML='';$('#go').textContent='Main menu';show('ready');burst(['🏆','🎉','🧪'])}
+let fin=0,fc=0;
+function toHome(){fin=0;scores=[0,0];turn=0;$('#end1').style.display='';$('#go').textContent='I’m the actor, go';$('#rule').textContent='One person acts. Everyone else on the team guesses. Hold the phone so only the actor can see it.';show('home')}
+$('#end1').onclick=()=>over();$('#end2').onclick=()=>over();
+$('#forf').onclick=()=>{const b=$('#forf');if(!fc){b.textContent='Tap again to forfeit';paused=true;fc=setTimeout(()=>{fc=0;paused=false;b.textContent='Forfeit game'},3000)}else{clearTimeout(fc);fc=0;b.textContent='Forfeit game';over(turn)}};
+/* settings ui */
+function ui(){[['sfxT','sfx'],['musT','mus'],['bgT','bg'],['fxT','fx']].forEach(([id,k])=>$('#'+id).setAttribute('aria-pressed',!!ST[k]));$('#sfxV').value=ST.sv;$('#musV').value=ST.mv}
+ui();
+[['sfxT','sfx'],['musT','mus'],['bgT','bg'],['fxT','fx']].forEach(([id,k])=>$('#'+id).onclick=()=>{ST[k]=ST[k]?0:1;save();ui();ac();vol();if(k==='mus')ST.mus?music():nomusic();if(k==='sfx')sfx('got')});
+$('#sfxV').oninput=e=>{ST.sv=+e.target.value;save();ac();vol()};$('#sfxV').onchange=()=>sfx('got');
+$('#musV').oninput=e=>{ST.mv=+e.target.value;save();ac();vol();music()};
+$('#gear').onclick=()=>{$('#set').classList.add('on');paused=true};
+function closeSet(){$('#set').classList.remove('on');paused=false}
+$('#setX').onclick=closeSet;$('#set').onclick=e=>{if(e.target.id==='set')closeSet()};
+addEventListener('pointerdown',()=>{if(ST.mus&&!mt)music()},{once:true});
+/* background */
+const cv=$('#bg'),cx=cv.getContext('2d'),RM=matchMedia('(prefers-reduced-motion:reduce)').matches;let CW,CH,M=[],ink='#888',pk='#e0307f',fr=0;
+function rs(){CW=cv.width=innerWidth;CH=cv.height=innerHeight}addEventListener('resize',rs);rs();
+function mk(){const p=[],e=[],R=Math.random;if(R()<.4){for(let k=0;k<6;k++){p.push([Math.cos(k*Math.PI/3),Math.sin(k*Math.PI/3)]);e.push([k,(k+1)%6])}}else{const n=4+(R()*3|0);for(let k=0;k<n;k++){p.push([k*.9,k%2?.5:0]);if(k)e.push([k-1,k])}if(R()<.6){p.push([1.8,-.5]);e.push([2,n])}}
+const c=p.reduce((a,q)=>[a[0]+q[0]/p.length,a[1]+q[1]/p.length],[0,0]);return{p:p.map(q=>[q[0]-c[0],q[1]-c[1]]),e,s:16+R()*22,x:R()*CW,y:R()*CH,vx:(R()-.5)*.4,vy:(R()-.5)*.4,r:R()*6,vr:(R()-.5)*.006,hot:R()<.35}}
+for(let k=0;k<26;k++)M.push(mk());
+function draw(){cx.clearRect(0,0,CW,CH);if(fr++%120===0){ink=getComputedStyle(document.body).color;pk=getComputedStyle(document.documentElement).getPropertyValue('--pink')}cx.lineWidth=2;cx.lineCap='round';
+M.forEach(m=>{if(!RM&&ST.bg){m.x+=m.vx;m.y+=m.vy;m.r+=m.vr}if(m.x<-80)m.x=CW+80;if(m.x>CW+80)m.x=-80;if(m.y<-80)m.y=CH+80;if(m.y>CH+80)m.y=-80;
+cx.save();cx.translate(m.x,m.y);cx.rotate(m.r);cx.strokeStyle=ink;cx.beginPath();m.e.forEach(([a,b])=>{cx.moveTo(m.p[a][0]*m.s,m.p[a][1]*m.s);cx.lineTo(m.p[b][0]*m.s,m.p[b][1]*m.s)});cx.stroke();
+if(m.hot){const q=m.p[m.p.length-1];cx.fillStyle=pk;cx.beginPath();cx.arc(q[0]*m.s,q[1]*m.s,4,0,7);cx.fill()}cx.restore()});
+if(!RM)requestAnimationFrame(draw)}
+draw();
+</script>
+</body>
+</html>
